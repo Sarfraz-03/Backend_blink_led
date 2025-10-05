@@ -4,31 +4,169 @@
   <meta charset="UTF-8" />
   <title>ESP32 LED Control</title>
   <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
     body {
-      background: #121212;
-      color: #fff;
+      color: #ffffff;
       font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      background: #0b1020;
+    }
+
+    /* Animated galaxy background layers */
+    .galaxy, .stars, .twinkling {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Soft moving nebula gradient */
+    .galaxy {
+      background: radial-gradient(1200px 800px at 10% 20%, rgba(0, 128, 255, 0.22), transparent 60%),
+                  radial-gradient(900px 700px at 85% 30%, rgba(255, 0, 153, 0.18), transparent 60%),
+                  radial-gradient(1000px 900px at 40% 85%, rgba(0, 255, 204, 0.18), transparent 60%),
+                  #0b1020;
+      animation: drift 60s linear infinite alternate;
+      filter: saturate(105%);
+    }
+
+    @keyframes drift {
+      0%   { transform: translate3d(0, 0, 0) scale(1.0); }
+      100% { transform: translate3d(-2%, -3%, 0) scale(1.04); }
+    }
+
+    /* Star field using repeating radial-gradients */
+    .stars {
+      background-image:
+        radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0)),
+        radial-gradient(1px 1px at 80% 40%, rgba(255,255,255,0.8), rgba(255,255,255,0)),
+        radial-gradient(1.5px 1.5px at 60% 70%, rgba(255,255,255,0.85), rgba(255,255,255,0)),
+        radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,0.75), rgba(255,255,255,0)),
+        radial-gradient(1px 1px at 50% 20%, rgba(255,255,255,0.7), rgba(255,255,255,0));
+      background-repeat: repeat;
+      background-size: 800px 800px, 700px 700px, 900px 900px, 850px 850px, 1000px 1000px;
+      animation: starMove 120s linear infinite;
+      opacity: 0.9;
+    }
+
+    @keyframes starMove {
+      from { transform: translate3d(0, 0, 0); }
+      to   { transform: translate3d(-800px, -1200px, 0); }
+    }
+
+    /* Twinkling overlay */
+    .twinkling {
+      background-image:
+        radial-gradient(2px 2px at 10% 10%, rgba(255,255,255,0.9), rgba(255,255,255,0)),
+        radial-gradient(2px 2px at 90% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0)),
+        radial-gradient(2px 2px at 35% 60%, rgba(255,255,255,0.9), rgba(255,255,255,0)),
+        radial-gradient(2px 2px at 70% 80%, rgba(255,255,255,0.9), rgba(255,255,255,0));
+      background-size: 600px 600px;
+      animation: twinkle 3.5s ease-in-out infinite;
+      mix-blend-mode: screen;
+      opacity: 0.55;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; filter: blur(0.2px); }
+      50%      { opacity: 0.85; filter: blur(0); }
+    }
+
+    /* Card container */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: min(520px, 92vw);
+      padding: 32px 28px;
+      border-radius: 16px;
+      background: rgba(12, 17, 34, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+      backdrop-filter: blur(8px);
       text-align: center;
-      margin-top: 100px;
     }
-    h1 { color: #00ffcc; }
+
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #e7f9ff;
+      text-shadow: 0 0 12px rgba(0, 255, 204, 0.25);
+    }
+
+    p.sub {
+      margin: 0 0 22px 0;
+      color: #bcd1ff;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
     .btn {
-      display: inline-block;
-      padding: 15px 40px;
-      margin: 20px;
-      border: none;
-      border-radius: 10px;
-      font-size: 20px;
-      cursor: pointer;
-      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      color: #ffffff;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      will-change: transform, box-shadow, filter;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      min-width: 140px;
     }
-    .on { background: #00cc66; }
-    .off { background: #ff3333; }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn:active { transform: translateY(0); filter: brightness(0.98); }
+
+    .on {
+      background: linear-gradient(135deg, #00c973, #00a86b);
+      box-shadow: 0 8px 20px rgba(0, 201, 115, 0.35);
+    }
+    .off {
+      background: linear-gradient(135deg, #ff4d4d, #e03636);
+      box-shadow: 0 8px 20px rgba(255, 77, 77, 0.35);
+    }
+
+    /* Small screen tweaks */
+    @media (max-width: 420px) {
+      h1 { font-size: 24px; }
+      .btn { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <h1>ESP32 LED Control Panel</h1>
-  <a href="/led/on"><button class="btn on">LED ON</button></a>
-  <a href="/led/off"><button class="btn off">LED OFF</button></a>
+  <div class="galaxy"></div>
+  <div class="stars"></div>
+  <div class="twinkling"></div>
+
+  <main class="card">
+    <h1>ESP32 LED Control</h1>
+    <p class="sub">Toggle the onboard LED from your browser</p>
+    <div class="actions">
+      <a href="/led/on" class="btn on">LED ON</a>
+      <a href="/led/off" class="btn off">LED OFF</a>
+    </div>
+  </main>
 </body>
 </html>
